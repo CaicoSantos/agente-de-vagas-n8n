@@ -1,0 +1,207 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "debbd76f-f5f6-4502-a450-0438ee6bf3eb",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 10,
+        "filters": {
+          "q": "from:jobalerts-noreply@linkedin.com"
+        }
+      },
+      "id": "6f7aa7c0-48e6-44b3-a854-da8bc6b0e25d",
+      "name": "Get many messages",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        80
+      ],
+      "webhookId": "4b6a551a-4520-4708-b261-75be93d9aa82",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CPfavWqGIObWHR6b",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "vagas",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "email_id",
+              "fieldValue": "={{ $('Get many messages').item.json.threadId }}"
+            },
+            {
+              "fieldId": "titulo",
+              "fieldValue": "={{ $('Get many messages').item.json.Subject }}"
+            },
+            {}
+          ]
+        }
+      },
+      "id": "5b8a065b-f8ed-4879-b917-d2f04b2d8fd0",
+      "name": "Create a row",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        704,
+        112
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "vMlB8yqTAOuwqRUS",
+          "name": "Supabase account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "dac56069-ca2c-490c-91a8-152be3a0df91",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analise este e-mail de vaga do LinkedIn e responda só com JSON: Assunto: {{ $json.subject }} Texto: {{ $json.snippet }}  Extraia titulo, empresa, local, link, descricao e salario. Dê um score de 0 a 100 para um analista de NOC/redes/telecom com Zabbix, Grafana e Linux, no Rio de Janeiro ou remoto. Explique em motivo em uma frase. Formato: {\"titulo\":\"\",\"empresa\":\"\",\"local\":\"\",\"link\":\"\",\"descricao\":\"\",\"salario\":\"\",\"score\":0,\"motivo\":\"\"}",
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        384,
+        -240
+      ],
+      "id": "71b7c620-0b20-4b99-9dbe-25bdfd9c1340",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        -64
+      ],
+      "id": "f90bd987-b54f-4d91-8757-767038f88839",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "fQIbIDYJCrrWnzO8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a73ad826-73f1-4058-b2e5-3e1554cfee23",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1432f1744d77810cfa7df4c88ddef70cfd45cf85db11822ab2eac22822b57efb"
+  },
+  "nodeGroups": [],
+  "id": "ds02u5N49Mm6X70r",
+  "tags": []
+}
